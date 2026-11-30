@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Riwayat Transaksi</h2>
+    <p class="text-muted mb-0">Telusuri riwayat penjualan, lihat struk detail, atau ekspor laporan ke Excel.</p>
+  </div>
+  <a class="btn btn-success" href="{{ url_for('export_excel', kode=code, mulai=start, sampai=end) }}">
+    <i class="bi bi-file-earmark-excel me-1"></i> Export Excel (3 Sheet)
+  </a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form class="row g-2 align-items-end" method="get" action="{{ url_for('transaksi') }}">
+      <div class="col-md-4">
+        <label class="form-label small text-muted mb-1">Kode Transaksi</label>
+        <input name="kode" value="{{ code }}" class="form-control" placeholder="Cari kode transaksi...">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Dari Tanggal</label>
+        <input type="date" name="mulai" value="{{ start }}" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Sampai Tanggal</label>
+        <input type="date" name="sampai" value="{{ end }}" class="form-control">
+      </div>
+      <div class="col-md-2 d-flex gap-1">
+        <button class="btn btn-primary flex-grow-1" type="submit">Filter</button>
+        <a class="btn btn-light border" href="{{ url_for('transaksi') }}" title="Reset">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Kode Transaksi</th>
+          <th>Tanggal</th>
+          <th class="text-end">Subtotal</th>
+          <th class="text-end">Diskon</th>
+          <th class="text-end">Total</th>
+          <th class="text-end">Bayar</th>
+          <th class="text-end">Kembalian</th>
+          <th class="text-end">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in transactions %}
+        <tr>
+          <td class="fw-semibold text-nowrap">{{ t.kode_transaksi }}</td>
+          <td class="text-muted text-nowrap">{{ t.tanggal_transaksi }}</td>
+          <td class="text-end num">{{ t.subtotal_harga|rupiah }}</td>
+          <td class="text-end num {{ 'text-success fw-semibold' if t.diskon > 0 else 'text-muted' }}">{{ t.diskon|rupiah }}</td>
+          <td class="text-end fw-bold num">{{ t.total_harga|rupiah }}</td>
+          <td class="text-end num">{{ t.jumlah_bayar|rupiah }}</td>
+          <td class="text-end num">{{ t.kembalian|rupiah }}</td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('transaksi_detail', transaction_id=t.id) }}">Detail</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8">
+            <div class="empty-state">
+              <i class="bi bi-receipt-cutoff"></i>
+              <p class="mb-0">Belum ada transaksi yang sesuai filter.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-1">Kasir / Point of Sale</h2>
+  <p class="text-muted mb-0">Pilih produk ke keranjang, masukkan diskon bila ada, lalu proses pembayaran.</p>
+</div>
+
+<form method="post" action="{{ url_for('checkout') }}" id="checkout-form">
+  <input type="hidden" name="items" id="cart-data">
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span><i class="bi bi-grid me-2"></i>Pilih Produk Tersedia</span>
+          <input type="search" id="kasir-search" class="form-control form-control-sm" style="max-width: 240px;" placeholder="Cari cepat produk...">
+        </div>
+        <div class="card-body">
+          {% if products %}
+          <div class="row g-2">
+            {% for p in products %}
+            <div class="col-sm-6 product-item-col" data-search="{{ p.kode_produk }} {{ p.nama_produk }} {{ p.nama_kategori }} {{ p.supplier }}">
+              <button
+                type="button"
+                class="product-choice btn text-start w-100"
+                data-id="{{ p.id }}"
+                data-name="{{ p.nama_produk }}"
+                data-price="{{ p.harga }}"
+                data-stock="{{ p.stok }}"
+              >
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <span class="fw-semibold text-dark">{{ p.nama_produk }}</span>
+                  <span class="badge bg-{{ 'danger' if p.stok <= 5 else 'light text-dark border' }} num">Stok {{ p.stok }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                  <small class="text-muted">{{ p.nama_kategori }} · {{ p.kode_produk }}</small>
+                  <span class="fw-bold text-success num">{{ p.harga|rupiah }}</span>
+                </div>
+              </button>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state">
+            <i class="bi bi-box2"></i>
+            <p class="mb-0">Tidak ada produk dengan stok tersedia.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header">
+          <i class="bi bi-cart3 me-2"></i>Keranjang Belanja
+        </div>
+        <div class="card-body">
+          <div id="cart-items">
+            <div class="empty-state py-3">
+              <i class="bi bi-cart-x"></i>
+              <p class="mb-0 small">Belum ada produk di keranjang.</p>
+            </div>
+          </div>
+
+          <hr>
+
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Subtotal</span>
+            <span id="cart-subtotal" class="fw-semibold num">Rp0</span>
+          </div>
+
+          <div class="mb-3">
+            <label for="discount" class="form-label small fw-semibold mb-1">Diskon Transaksi (Rp)</label>
+            <input type="number" min="0" step="1" name="diskon" id="discount" class="form-control" value="0" placeholder="0">
+            <div class="d-flex justify-content-between mt-1 small text-muted">
+              <span>Potongan harga</span>
+              <span id="cart-discount-preview" class="text-success num">-Rp0</span>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center p-2 rounded mb-3" style="background: var(--brand-soft);">
+            <span class="fw-bold">Total Bayar</span>
+            <span id="cart-total" class="fs-5 fw-bold text-dark num">Rp0</span>
+          </div>
+
+          <div class="mb-2">
+            <label for="payment" class="form-label fw-semibold mb-1">Jumlah Bayar (Rp)</label>
+            <input type="number" min="0" step="1" name="jumlah_bayar" id="payment" class="form-control" placeholder="Masukkan nominal uang diterima" required>
+          </div>
+
+          <div class="d-flex justify-content-between small mb-3">
+            <span class="text-muted">Estimasi Kembalian</span>
+            <span id="cart-change" class="fw-semibold num text-muted">Rp0</span>
+          </div>
+
+          <button class="btn btn-primary w-100 py-2 fw-semibold" type="submit">
+            <i class="bi bi-check2-circle me-1"></i> Simpan Transaksi
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

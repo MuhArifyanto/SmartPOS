@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
+  <div>
+    <h2 class="fw-bold mb-1">Detail &amp; Struk Transaksi</h2>
+    <p class="text-muted mb-0">Rincian pembelian tersimpan secara permanen sebagai arsip transaksi.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-light border" href="{{ url_for('transaksi') }}">
+      <i class="bi bi-arrow-left me-1"></i> Kembali
+    </a>
+    <button class="btn btn-primary" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i> Cetak Struk
+    </button>
+  </div>
+</div>
+
+<div class="card receipt">
+  <div class="card-body p-4">
+    <div class="row align-items-start border-bottom pb-3 mb-3">
+      <div class="col">
+        <div class="small text-muted">Kode Transaksi</div>
+        <h5 class="fw-bold mb-1">{{ transaction.kode_transaksi }}</h5>
+        <small class="text-muted"><i class="bi bi-clock me-1"></i>{{ transaction.tanggal_transaksi }}</small>
+      </div>
+      <div class="col text-end">
+        <h5 class="fw-bold mb-0" style="color: var(--brand-primary);">SmartPOS</h5>
+        <small class="text-muted">Struk Pembayaran Resmi</small>
+      </div>
+    </div>
+
+    <div class="table-responsive mb-3">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>Produk</th>
+            <th class="text-end">Harga Satuan</th>
+            <th class="text-center">Jumlah</th>
+            <th class="text-end">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in details %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ d.nama_produk }}</div>
+              <small class="text-muted">{{ d.kode_produk }}</small>
+            </td>
+            <td class="text-end num">{{ d.harga_satuan|rupiah }}</td>
+            <td class="text-center num">{{ d.jumlah }}</td>
+            <td class="text-end fw-semibold num">{{ d.subtotal|rupiah }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="row justify-content-end">
+      <div class="col-sm-6 col-md-5">
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-muted">Subtotal</span>
+          <span class="fw-semibold num">{{ transaction.subtotal_harga|rupiah }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-muted">Diskon</span>
+          <span class="fw-semibold text-success num">-{{ transaction.diskon|rupiah }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-2 border-top border-bottom my-1 fs-5">
+          <span class="fw-bold">Total</span>
+          <span class="fw-bold num">{{ transaction.total_harga|rupiah }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-muted">Jumlah Bayar</span>
+          <span class="num">{{ transaction.jumlah_bayar|rupiah }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-muted">Kembalian</span>
+          <span class="fw-semibold num">{{ transaction.kembalian|rupiah }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="mb-4">
+  <h2 class="fw-bold mb-1">Kategori Produk</h2>
+  <p class="text-muted mb-0">Kelola pengelompokan produk untuk mempermudah pencarian dan laporan.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">Tambah Kategori Baru</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('kategori_tambah') }}">
+          <label class="form-label fw-semibold">Nama Kategori</label>
+          <input name="nama_kategori" class="form-control mb-3" placeholder="Contoh: Makanan Ringan" required>
+          <button class="btn btn-primary w-100">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Kategori
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">Daftar Kategori</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Nama Kategori</th>
+              <th class="text-center" style="width: 140px;">Jumlah Produk</th>
+              <th class="text-end" style="width: 110px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in categories %}
+            <tr>
+              <td>
+                <form class="d-flex gap-2" method="post" action="{{ url_for('kategori_edit', category_id=c.id) }}">
+                  <input name="nama_kategori" class="form-control form-control-sm" value="{{ c.nama_kategori }}" required>
+                  <button class="btn btn-sm btn-outline-primary text-nowrap">Simpan</button>
+                </form>
+              </td>
+              <td class="text-center num">
+                <span class="badge text-bg-light border">{{ c.jumlah_produk }}</span>
+              </td>
+              <td class="text-end">
+                <form method="post" action="{{ url_for('kategori_hapus', category_id=c.id) }}" onsubmit="return confirm('Yakin ingin menghapus kategori {{ c.nama_kategori }}?')">
+                  <button class="btn btn-sm btn-outline-danger">Hapus</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="3">
+                <div class="empty-state">
+                  <i class="bi bi-tags"></i>
+                  <p class="mb-0">Belum ada kategori tersimpan.</p>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

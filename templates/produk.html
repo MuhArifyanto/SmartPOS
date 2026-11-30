@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Daftar Produk</h2>
+    <p class="text-muted mb-0">Kelola stok, harga, kategori, dan supplier produk toko.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('produk_tambah') }}">
+    <i class="bi bi-plus-lg me-1"></i> Tambah Produk
+  </a>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form class="row g-2 align-items-end" method="get" action="{{ url_for('produk') }}">
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Pencarian</label>
+        <input name="q" value="{{ q }}" class="form-control" placeholder="Kode, nama, atau supplier...">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-muted mb-1">Kategori</label>
+        <select name="kategori" class="form-select">
+          <option value="">Semua kategori</option>
+          {% for c in categories %}
+          <option value="{{ c.id }}" {% if selected_category == c.id|string %}selected{% endif %}>{{ c.nama_kategori }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-muted mb-1">Harga Min (Rp)</label>
+        <input name="harga_min" type="number" min="0" value="{{ harga_min }}" class="form-control" placeholder="0">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-muted mb-1">Harga Max (Rp)</label>
+        <input name="harga_max" type="number" min="0" value="{{ harga_max }}" class="form-control" placeholder="Tanpa batas">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Urutkan</label>
+        <select name="sort" class="form-select">
+          <option value="nama" {% if sort == 'nama' %}selected{% endif %}>Nama (A-Z)</option>
+          <option value="harga_asc" {% if sort == 'harga_asc' %}selected{% endif %}>Harga Terendah</option>
+          <option value="harga_desc" {% if sort == 'harga_desc' %}selected{% endif %}>Harga Tertinggi</option>
+          <option value="stok" {% if sort == 'stok' %}selected{% endif %}>Stok Terendah</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <div class="form-check mt-1">
+          <input class="form-check-input" type="checkbox" id="stokRendah" name="stok_rendah" {% if low %}checked{% endif %}>
+          <label class="form-check-label small" for="stokRendah">Hanya tampilkan stok rendah (&le; 5)</label>
+        </div>
+      </div>
+      <div class="col-md-6 text-md-end">
+        <a href="{{ url_for('produk') }}" class="btn btn-light border me-1">Reset</a>
+        <button class="btn btn-primary" type="submit">
+          <i class="bi bi-funnel me-1"></i> Terapkan Filter
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Kode</th>
+          <th>Nama Produk</th>
+          <th>Kategori</th>
+          <th>Supplier</th>
+          <th class="text-end">Harga</th>
+          <th class="text-center">Stok</th>
+          <th class="text-end" style="width: 155px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td class="fw-semibold text-nowrap">{{ p.kode_produk }}</td>
+          <td class="fw-semibold">{{ p.nama_produk }}</td>
+          <td><span class="badge text-bg-light border">{{ p.nama_kategori }}</span></td>
+          <td class="text-muted">{{ p.supplier }}</td>
+          <td class="text-end fw-semibold num">{{ p.harga|rupiah }}</td>
+          <td class="text-center num">
+            <span class="badge bg-{{ 'danger' if p.stok <= 5 else 'success' }}">{{ p.stok }}</span>
+          </td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('produk_edit', product_id=p.id) }}">Edit</a>
+            <form class="d-inline" method="post" action="{{ url_for('produk_hapus', product_id=p.id) }}" onsubmit="return confirm('Yakin ingin menghapus produk {{ p.nama_produk }}?')">
+              <button class="btn btn-sm btn-outline-danger">Hapus</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <i class="bi bi-box-seam"></i>
+              <p class="mb-0">Data produk tidak ditemukan untuk filter yang dipilih.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
