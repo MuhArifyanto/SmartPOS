@@ -21,7 +21,7 @@ Seluruh aset frontend (Bootstrap `5.3.3`, Bootstrap Icons `1.11.3`, dan font iko
 |---|---|
 | **Carlos Louis Fernando (312310458)** | Perancangan & pembaruan skema database (`schema.sql`), skrip inisialisasi idempotent (`init_db.py`), penambahan kolom `supplier`, serta CRUD Produk & Kategori. |
 | **Afryan Dhinar Restu Panggih (312310467)** | Implementasi filter rentang harga (`harga_min` & `harga_max`), query 5 Produk Terlaris pada Dashboard (`/`), serta optimalisasi query parameterized (`?`). |
-| **Muhammad Arif Mulyanto (312310359)** | Pengembangan fitur Diskon Transaksi pada Kasir (`/kasir`, `/kasir/checkout`) beserta validasi backend, mekanisme transaksi atomik (`BEGIN IMMEDIATE`, `commit`, `rollback`), tampilan struk (`/transaksi/<id>`), serta penguatan keamanan & operasional. |
+| **Muhammad Arif Mulyanto (312310359)** | **Lead Developer — Arsitektur Inti & Keamanan:** Pengembangan backend utama (`app.py`), sistem autentikasi & RBAC (**Admin** vs **Kasir**), penguatan keamanan (CSRF, CSP ketat, anti-XSS, anti *brute-force*, security headers, validasi batas input), checkout atomik (`BEGIN IMMEDIATE`, `commit`, `rollback`) dengan Diskon & **Void Transaksi**, Audit Log & Mutasi Stok/Restock, Backup & Restore tervalidasi (retensi otomatis), *rotating log file*, aset lokal offline-ready, serta konfigurasi server **Waitress** (`run_server.py`). |
 | **Bayu Aji Yuwono (312310492)** | Pengembangan Export Excel 3 worksheet (`Rekap per Produk`), pembaruan tema visual UI Emerald Slate (desktop & mobile), pengujian skenario wajib, dan penyusunan dokumentasi `README.md`. |
 
 ---
