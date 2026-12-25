@@ -11,7 +11,9 @@ def get_db_connection():
     """Membuka koneksi dengan Row agar kolom dapat diakses memakai nama."""
     DATABASE_DIR.mkdir(exist_ok=True)
     # MATERI 1: Koneksi database SQLite
-    connection = sqlite3.connect(DATABASE_PATH)
+    connection = sqlite3.connect(DATABASE_PATH, timeout=10.0)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
+    connection.execute("PRAGMA busy_timeout = 10000")
+    connection.execute("PRAGMA journal_mode = WAL")
     return connection

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-8 col-lg-6">
+    <div class="card text-center">
+      <div class="card-body p-5">
+        <div class="display-3 fw-bold num mb-2" style="color: var(--brand-primary);">{{ code }}</div>
+        <h4 class="fw-bold mb-2">{{ heading }}</h4>
+        <p class="text-muted mb-4">{{ message }}</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <a class="btn btn-primary" href="{{ url_for('dashboard') }}">
+            <i class="bi bi-speedometer2 me-1"></i> Kembali ke Dashboard
+          </a>
+          <a class="btn btn-light border" href="{{ url_for('kasir') }}">
+            <i class="bi bi-cart3 me-1"></i> Buka Kasir
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -5,69 +5,195 @@
     <h2 class="fw-bold mb-1">Riwayat Transaksi</h2>
     <p class="text-muted mb-0">Telusuri riwayat penjualan, lihat struk detail, atau ekspor laporan ke Excel.</p>
   </div>
-  <a class="btn btn-success" href="{{ url_for('export_excel', kode=code, mulai=start, sampai=end) }}">
-    <i class="bi bi-file-earmark-excel me-1"></i> Export Excel (3 Sheet)
-  </a>
+  <div class="d-flex flex-wrap gap-2 mobile-action-bar">
+    <a class="btn btn-light border" href="{{ url_for('kasir') }}">
+      <i class="bi bi-plus-lg me-1"></i> Transaksi Baru
+    </a>
+    {% if current_user and current_user.role == 'admin' %}
+    <a class="btn btn-success" href="{{ url_for('export_excel', kode=code, mulai=start, sampai=end) }}">
+      <i class="bi bi-file-earmark-excel me-1"></i> Export Excel (3 Sheet)
+    </a>
+    {% endif %}
+  </div>
 </div>
 
-<div class="card mb-4">
-  <div class="card-body">
-    <form class="row g-2 align-items-end" method="get" action="{{ url_for('transaksi') }}">
-      <div class="col-md-4">
-        <label class="form-label small text-muted mb-1">Kode Transaksi</label>
-        <input name="kode" value="{{ code }}" class="form-control" placeholder="Cari kode transaksi...">
+<!-- Ringkasan Statistik Sesuai Filter -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <small>Transaksi Selesai</small>
+      <h3 class="num">{{ summary.total_transaksi }}</h3>
+      {% if summary.total_void > 0 %}
+      <div class="small text-danger mt-1">{{ summary.total_void }} void tidak dihitung</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-teal">
+      <small>Total Subtotal</small>
+      <h3 class="num">{{ summary.total_subtotal|rupiah }}</h3>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-amber">
+      <small>Total Diskon</small>
+      <h3 class="num">{{ summary.total_diskon|rupiah }}</h3>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card stat-emerald">
+      <small>Total Pendapatan</small>
+      <h3 class="num">{{ summary.total_pendapatan|rupiah }}</h3>
+    </div>
+  </div>
+</div>
+
+<!-- Filter Riwayat Transaksi -->
+<div class="card filter-card mb-4">
+  <div class="card-body p-3 p-md-4">
+    <form method="get" action="{{ url_for('transaksi') }}">
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-xl-3">
+          <label class="form-label small fw-medium text-muted mb-1" for="filterKode">Kode Transaksi</label>
+          <input id="filterKode" name="kode" value="{{ code }}" class="form-control" placeholder="Cari kode transaksi...">
+        </div>
+        <div class="col-6 col-md-4 col-xl-3">
+          <label class="form-label small fw-medium text-muted mb-1 text-nowrap" for="filterMulai">Dari Tanggal</label>
+          <input id="filterMulai" type="date" name="mulai" value="{{ start }}" class="form-control num">
+        </div>
+        <div class="col-6 col-md-4 col-xl-3">
+          <label class="form-label small fw-medium text-muted mb-1 text-nowrap" for="filterSampai">Sampai Tanggal</label>
+          <input id="filterSampai" type="date" name="sampai" value="{{ end }}" class="form-control num">
+        </div>
+        <div class="col-12 col-md-4 col-xl-3">
+          <div class="d-flex justify-content-md-end gap-2 mobile-action-bar">
+            <a class="btn btn-light border px-3" href="{{ url_for('transaksi') }}" title="Reset filter">Reset</a>
+            <button class="btn btn-primary px-3 text-nowrap" type="submit">
+              <i class="bi bi-funnel me-1"></i> Filter
+            </button>
+          </div>
+        </div>
       </div>
-      <div class="col-md-3">
-        <label class="form-label small text-muted mb-1">Dari Tanggal</label>
-        <input type="date" name="mulai" value="{{ start }}" class="form-control">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label small text-muted mb-1">Sampai Tanggal</label>
-        <input type="date" name="sampai" value="{{ end }}" class="form-control">
-      </div>
-      <div class="col-md-2 d-flex gap-1">
-        <button class="btn btn-primary flex-grow-1" type="submit">Filter</button>
-        <a class="btn btn-light border" href="{{ url_for('transaksi') }}" title="Reset">Reset</a>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="small text-muted me-1">Filter cepat:</span>
+          <a
+            href="{{ url_for('transaksi', kode=code or None, mulai=today_iso, sampai=today_iso, status=status_filter or None) }}"
+            class="btn btn-sm preset-pill {{ 'active' if start == today_iso and end == today_iso else '' }}"
+          >Hari Ini</a>
+          <a
+            href="{{ url_for('transaksi', kode=code or None, mulai=week_ago_iso, sampai=today_iso, status=status_filter or None) }}"
+            class="btn btn-sm preset-pill {{ 'active' if start == week_ago_iso and end == today_iso else '' }}"
+          >7 Hari Terakhir</a>
+          <a
+            href="{{ url_for('transaksi', kode=code or None, mulai=month_start_iso, sampai=today_iso, status=status_filter or None) }}"
+            class="btn btn-sm preset-pill {{ 'active' if start == month_start_iso and end == today_iso else '' }}"
+          >Bulan Ini</a>
+          <a
+            href="{{ url_for('transaksi', kode=code or None, status=status_filter or None) }}"
+            class="btn btn-sm preset-pill {{ 'active' if not start and not end else '' }}"
+          >Semua Tanggal</a>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="small text-muted">Status:</span>
+          <a
+            href="{{ url_for('transaksi', kode=code or None, mulai=start or None, sampai=end or None) }}"
+            class="btn btn-sm preset-pill {{ 'active' if not status_filter else '' }}"
+          >Semua</a>
+          <a
+            href="{{ url_for('transaksi', kode=code or None, mulai=start or None, sampai=end or None, status='SELESAI') }}"
+            class="btn btn-sm preset-pill {{ 'active' if status_filter == 'SELESAI' else '' }}"
+          >Selesai</a>
+          <a
+            href="{{ url_for('transaksi', kode=code or None, mulai=start or None, sampai=end or None, status='VOID') }}"
+            class="btn btn-sm preset-pill {{ 'active' if status_filter == 'VOID' else '' }}"
+          >Void</a>
+        </div>
       </div>
     </form>
   </div>
 </div>
 
+<!-- Tabel Riwayat Transaksi -->
 <div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="d-flex align-items-center gap-2">
+      <i class="bi bi-clock-history text-success"></i>
+      <span>Daftar Transaksi</span>
+    </span>
+    <span class="badge rounded-pill" style="background: var(--brand-soft); color: var(--brand-primary);">
+      {{ total_items }} transaksi
+    </span>
+  </div>
   <div class="table-responsive">
-    <table class="table table-hover align-middle">
+    <table class="table table-hover align-middle transaksi-table">
       <thead>
         <tr>
-          <th>Kode Transaksi</th>
-          <th>Tanggal</th>
+          <th class="text-center" style="width: 48px;">No</th>
+          <th>Transaksi</th>
           <th class="text-end">Subtotal</th>
           <th class="text-end">Diskon</th>
           <th class="text-end">Total</th>
           <th class="text-end">Bayar</th>
           <th class="text-end">Kembalian</th>
-          <th class="text-end">Aksi</th>
+          <th class="text-end" style="width: 98px;">Aksi</th>
         </tr>
       </thead>
       <tbody>
         {% for t in transactions %}
         <tr>
-          <td class="fw-semibold text-nowrap">{{ t.kode_transaksi }}</td>
-          <td class="text-muted text-nowrap">{{ t.tanggal_transaksi }}</td>
+          <td class="text-center text-muted num">{{ start_item + loop.index0 }}</td>
+          <td>
+            <a class="fw-semibold text-decoration-none d-block text-nowrap {{ 'text-muted text-decoration-line-through' if t.status == 'VOID' else 'text-dark' }}" href="{{ url_for('transaksi_detail', transaction_id=t.id) }}">
+              {{ t.kode_transaksi }}
+            </a>
+            <small class="text-muted text-nowrap num">
+              <i class="bi bi-clock me-1"></i>{{ t.tanggal_transaksi }}
+              {% if t.status == 'VOID' %}
+              <span class="badge text-bg-danger ms-1" style="font-size: 0.62rem;">VOID</span>
+              {% endif %}
+            </small>
+          </td>
           <td class="text-end num">{{ t.subtotal_harga|rupiah }}</td>
-          <td class="text-end num {{ 'text-success fw-semibold' if t.diskon > 0 else 'text-muted' }}">{{ t.diskon|rupiah }}</td>
-          <td class="text-end fw-bold num">{{ t.total_harga|rupiah }}</td>
+          <td class="text-end num">
+            {% if t.diskon > 0 %}
+            <span class="badge rounded-pill text-success border" style="background: var(--brand-soft); border-color: #cfe7e1 !important;">
+              -{{ t.diskon|rupiah }}
+            </span>
+            {% else %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td class="text-end fw-bold text-dark num">{{ t.total_harga|rupiah }}</td>
           <td class="text-end num">{{ t.jumlah_bayar|rupiah }}</td>
-          <td class="text-end num">{{ t.kembalian|rupiah }}</td>
-          <td class="text-end">
-            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('transaksi_detail', transaction_id=t.id) }}">Detail</a>
+          <td class="text-end num text-muted">{{ t.kembalian|rupiah }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary transaksi-detail-btn" href="{{ url_for('transaksi_detail', transaction_id=t.id) }}">
+              <i class="bi bi-receipt me-1"></i>Detail
+            </a>
           </td>
         </tr>
         {% else %}
         <tr>
           <td colspan="8">
-            <div class="empty-state">
+            <div class="empty-state py-5">
               <i class="bi bi-receipt-cutoff"></i>
-              <p class="mb-0">Belum ada transaksi yang sesuai filter.</p>
+              <p class="fw-semibold text-dark mb-1">
+                {{ 'Tidak ada transaksi yang sesuai filter.' if has_filter else 'Belum ada riwayat transaksi.' }}
+              </p>
+              <p class="small text-muted mb-3">
+                {{ 'Coba ubah kode transaksi atau rentang tanggal yang dipilih.' if has_filter else 'Mulai buat transaksi pertama di halaman Kasir.' }}
+              </p>
+              {% if has_filter %}
+              <a class="btn btn-sm btn-light border" href="{{ url_for('transaksi') }}">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Filter
+              </a>
+              {% else %}
+              <a class="btn btn-sm btn-primary" href="{{ url_for('kasir') }}">
+                <i class="bi bi-plus-lg me-1"></i> Buat Transaksi Baru
+              </a>
+              {% endif %}
             </div>
           </td>
         </tr>
@@ -75,5 +201,40 @@
       </tbody>
     </table>
   </div>
+
+  {% if total_items > 0 %}
+  <div class="card-footer bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3 px-4 border-top">
+    <small class="text-muted num">
+      Menampilkan <strong>{{ start_item }}–{{ end_item }}</strong> dari <strong>{{ total_items }}</strong> transaksi (Halaman {{ page }} dari {{ total_pages }})
+    </small>
+    {% if total_pages > 1 %}
+    {% set filter_args = {
+      'kode': code or None,
+      'mulai': start or None,
+      'sampai': end or None,
+      'status': status_filter or None
+    } %}
+    <nav aria-label="Navigasi halaman transaksi">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item {{ 'disabled' if page <= 1 else '' }}">
+          <a class="page-link" href="{{ url_for('transaksi', page=page - 1, **filter_args) if page > 1 else '#' }}" tabindex="{{ '-1' if page <= 1 else '0' }}" aria-label="Sebelumnya">
+            &laquo; Prev
+          </a>
+        </li>
+        {% for num in range(1, total_pages + 1) %}
+        <li class="page-item {{ 'active' if num == page else '' }}">
+          <a class="page-link num" href="{{ url_for('transaksi', page=num, **filter_args) }}">{{ num }}</a>
+        </li>
+        {% endfor %}
+        <li class="page-item {{ 'disabled' if page >= total_pages else '' }}">
+          <a class="page-link" href="{{ url_for('transaksi', page=page + 1, **filter_args) if page < total_pages else '#' }}" tabindex="{{ '-1' if page >= total_pages else '0' }}" aria-label="Berikutnya">
+            Next &raquo;
+          </a>
+        </li>
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

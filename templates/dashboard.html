@@ -5,31 +5,31 @@
     <h2 class="fw-bold mb-1">Dashboard</h2>
     <p class="text-muted mb-0">Ringkasan inventori, produk terlaris, dan aktivitas penjualan hari ini.</p>
   </div>
-  <a class="btn btn-primary" href="{{ url_for('kasir') }}">
+  <a class="btn btn-primary mobile-action-bar-btn" href="{{ url_for('kasir') }}">
     <i class="bi bi-plus-lg me-1"></i> Transaksi Baru
   </a>
 </div>
 
-<div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3">
+<div class="row g-2 g-md-3 mb-4">
+  <div class="col-6 col-xl-3">
     <div class="stat-card">
       <small>Total Jenis Produk</small>
       <h3 class="num">{{ stats.total_produk }}</h3>
     </div>
   </div>
-  <div class="col-sm-6 col-xl-3">
+  <div class="col-6 col-xl-3">
     <div class="stat-card stat-teal">
       <small>Total Stok Tersedia</small>
       <h3 class="num">{{ stats.total_stok }}</h3>
     </div>
   </div>
-  <div class="col-sm-6 col-xl-3">
+  <div class="col-6 col-xl-3">
     <div class="stat-card stat-amber">
       <small>Transaksi Hari Ini</small>
       <h3 class="num">{{ today_stats.jumlah }}</h3>
     </div>
   </div>
-  <div class="col-sm-6 col-xl-3">
+  <div class="col-6 col-xl-3">
     <div class="stat-card stat-emerald">
       <small>Pendapatan Hari Ini</small>
       <h3 class="num">{{ today_stats.pendapatan|rupiah }}</h3>
@@ -39,9 +39,9 @@
 
 <!-- 5 Produk Terlaris -->
 <div class="card mb-4">
-  <div class="card-header d-flex justify-content-between align-items-center">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
     <span><i class="bi bi-trophy-fill text-warning me-2"></i>5 Produk Terlaris</span>
-    <span class="badge text-bg-light">Berdasarkan Total Unit Terjual</span>
+    <span class="badge text-bg-light border">Berdasarkan Total Unit Terjual</span>
   </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle">

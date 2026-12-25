@@ -1,9 +1,15 @@
 """Membuat schema dan mengisi data awal tanpa mengganggu data yang sudah ada."""
 import sqlite3
 from pathlib import Path
+from werkzeug.security import generate_password_hash
 from database import DATABASE_PATH, DATABASE_DIR
 
 CATEGORIES = ["Makanan", "Minuman", "Alat Tulis", "Elektronik", "Kebutuhan Harian"]
+
+DEFAULT_USERS = [
+    ("admin", "Administrator", "admin123", "admin"),
+    ("kasir", "Kasir Utama", "kasir123", "kasir"),
+]
 
 # Format: (kode_produk, nama_produk, nama_kategori, supplier, harga, stok)
 PRODUCTS = [
@@ -37,6 +43,22 @@ def ensure_columns(connection):
         connection.execute("UPDATE transaksi SET subtotal_harga = total_harga WHERE subtotal_harga = 0")
     if "diskon" not in transaksi_cols:
         connection.execute("ALTER TABLE transaksi ADD COLUMN diskon INTEGER NOT NULL DEFAULT 0")
+    if "user_id" not in transaksi_cols:
+        connection.execute("ALTER TABLE transaksi ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL")
+    if "kasir_nama" not in transaksi_cols:
+        connection.execute("ALTER TABLE transaksi ADD COLUMN kasir_nama TEXT")
+    if "status" not in transaksi_cols:
+        connection.execute(
+            "ALTER TABLE transaksi ADD COLUMN status TEXT NOT NULL DEFAULT 'SELESAI' CHECK (status IN ('SELESAI', 'VOID'))"
+        )
+    if "void_reason" not in transaksi_cols:
+        connection.execute("ALTER TABLE transaksi ADD COLUMN void_reason TEXT")
+    if "void_at" not in transaksi_cols:
+        connection.execute("ALTER TABLE transaksi ADD COLUMN void_at TEXT")
+    if "void_by" not in transaksi_cols:
+        connection.execute("ALTER TABLE transaksi ADD COLUMN void_by TEXT")
+
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_transaksi_status ON transaksi(status)")
 
 
 def initialize_database():
@@ -67,12 +89,22 @@ def initialize_database():
             (code, name, category, supplier, price, stock),
         )
 
+    for username, full_name, password, role in DEFAULT_USERS:
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO users (username, nama_lengkap, password_hash, role)
+            VALUES (?, ?, ?, ?)
+            """,
+            (username, full_name, generate_password_hash(password), role),
+        )
+
     # commit() menyimpan seluruh perubahan secara permanen.
     connection.commit()
     total_kategori = connection.execute("SELECT COUNT(*) FROM kategori").fetchone()[0]
     total_produk = connection.execute("SELECT COUNT(*) FROM produk").fetchone()[0]
+    total_users = connection.execute("SELECT COUNT(*) FROM users").fetchone()[0]
     connection.close()
-    print(f"Database siap: {DATABASE_PATH} ({total_kategori} kategori, {total_produk} produk)")
+    print(f"Database siap: {DATABASE_PATH} ({total_kategori} kategori, {total_produk} produk, {total_users} user)")
 
 
 if __name__ == "__main__":

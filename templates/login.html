@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or 'Login — SmartPOS' }}</title>
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="login-page d-flex align-items-center justify-content-center min-vh-100 p-3">
+  <div class="login-card card w-100">
+    <div class="login-header text-center p-4">
+      <span class="brand-badge mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.5rem;">
+        <i class="bi bi-shop"></i>
+      </span>
+      <h4 class="fw-bold text-white mb-1">SmartPOS</h4>
+      <small style="color: #b7cfc9;">Sistem Kasir &amp; Inventori · Emerald Edition</small>
+    </div>
+
+    <div class="card-body p-4">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show small" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="post" action="{{ url_for('login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+        <div class="mb-3">
+          <label class="form-label small fw-semibold text-muted mb-1" for="loginUsername">Username</label>
+          <div class="input-group">
+            <span class="input-group-text bg-white text-muted"><i class="bi bi-person"></i></span>
+            <input
+              id="loginUsername"
+              name="username"
+              type="text"
+              class="form-control"
+              placeholder="Masukkan username"
+              value="{{ username or '' }}"
+              autocomplete="username"
+              required
+              autofocus
+            >
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-semibold text-muted mb-1" for="loginPassword">Password</label>
+          <div class="input-group">
+            <span class="input-group-text bg-white text-muted"><i class="bi bi-lock"></i></span>
+            <input
+              id="loginPassword"
+              name="password"
+              type="password"
+              class="form-control"
+              placeholder="Masukkan password"
+              autocomplete="current-password"
+              required
+            >
+          </div>
+        </div>
+
+        <button class="btn btn-primary w-100 py-2 fw-semibold" type="submit">
+          <i class="bi bi-box-arrow-in-right me-1"></i> Masuk ke SmartPOS
+        </button>
+      </form>
+
+      <div class="login-hint mt-4 p-3 small text-muted">
+        <div class="fw-semibold text-dark mb-1"><i class="bi bi-info-circle me-1 text-success"></i>Akun Default Lokal</div>
+        <div class="d-flex flex-column flex-sm-row justify-content-between gap-1">
+          <span>Admin: <code>admin</code> / <code>admin123</code></span>
+          <span>Kasir: <code>kasir</code> / <code>kasir123</code></span>
+        </div>
+        <div class="mt-1" style="font-size: 0.78rem;">Segera ganti password default setelah login melalui menu Akun / Pengguna.</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+</body>
+</html>

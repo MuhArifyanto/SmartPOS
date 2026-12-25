@@ -5,48 +5,53 @@
   <p class="text-muted mb-0">Lengkapi informasi produk beserta supplier, harga dalam Rupiah, dan stok awal.</p>
 </div>
 
-<div class="card col-lg-8">
-  <div class="card-body p-4">
-    <form method="post">
-      <div class="row g-3">
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">Kode Produk</label>
-          <input name="kode_produk" class="form-control" placeholder="Contoh: PRD016" required value="{{ product.kode_produk if product else '' }}" {% if product %}readonly{% endif %}>
-        </div>
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">Nama Produk</label>
-          <input name="nama_produk" class="form-control" placeholder="Contoh: Teh Hijau Botol" required value="{{ product.nama_produk if product else '' }}">
-        </div>
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">Kategori</label>
-          <select name="kategori_id" class="form-select" required>
-            <option value="">Pilih kategori</option>
-            {% for c in categories %}
-            <option value="{{ c.id }}" {% if product and product.kategori_id == c.id %}selected{% endif %}>{{ c.nama_kategori }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">Supplier</label>
-          <input name="supplier" class="form-control" placeholder="Nama supplier (default: Umum)" required value="{{ product.supplier if product else 'Umum' }}">
-        </div>
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">Harga (Rupiah)</label>
-          <input name="harga" type="number" min="0" step="1" class="form-control" placeholder="Contoh: 15000" required value="{{ product.harga if product else '' }}">
-        </div>
-        <div class="col-md-6">
-          <label class="form-label fw-semibold">Stok</label>
-          <input name="stok" type="number" min="0" step="1" class="form-control" placeholder="Contoh: 25" required value="{{ product.stok if product else '' }}">
-        </div>
-      </div>
+<div class="row">
+  <div class="col-12 col-lg-8">
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold">Kode Produk</label>
+              <input name="kode_produk" class="form-control" placeholder="Contoh: PRD016" required value="{{ product.kode_produk if product else '' }}" {% if product %}readonly{% endif %}>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold">Nama Produk</label>
+              <input name="nama_produk" class="form-control" placeholder="Contoh: Teh Hijau Botol" required value="{{ product.nama_produk if product else '' }}">
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold">Kategori</label>
+              <select name="kategori_id" class="form-select" required>
+                <option value="">Pilih kategori</option>
+                {% for c in categories %}
+                <option value="{{ c.id }}" {% if product and product.kategori_id == c.id %}selected{% endif %}>{{ c.nama_kategori }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label fw-semibold">Supplier</label>
+              <input name="supplier" class="form-control" placeholder="Nama supplier (default: Umum)" required value="{{ product.supplier if product else 'Umum' }}">
+            </div>
+            <div class="col-6 col-md-6">
+              <label class="form-label fw-semibold">Harga (Rupiah)</label>
+              <input name="harga" type="number" min="0" step="1" class="form-control num" placeholder="Contoh: 15000" required value="{{ product.harga if product else '' }}">
+            </div>
+            <div class="col-6 col-md-6">
+              <label class="form-label fw-semibold">Stok</label>
+              <input name="stok" type="number" min="0" step="1" class="form-control num" placeholder="Contoh: 25" required value="{{ product.stok if product else '' }}">
+            </div>
+          </div>
 
-      <div class="mt-4 d-flex gap-2">
-        <button class="btn btn-primary" type="submit">
-          <i class="bi bi-check-lg me-1"></i> Simpan Produk
-        </button>
-        <a class="btn btn-light border" href="{{ url_for('produk') }}">Batal</a>
+          <div class="mt-4 d-flex flex-wrap gap-2 mobile-action-bar">
+            <button class="btn btn-primary" type="submit">
+              <i class="bi bi-check-lg me-1"></i> Simpan Produk
+            </button>
+            <a class="btn btn-light border" href="{{ url_for('produk') }}">Batal</a>
+          </div>
+        </form>
       </div>
-    </form>
+    </div>
   </div>
 </div>
 {% endblock %}

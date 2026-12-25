@@ -4,22 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ title or 'SmartPOS' }}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 </head>
 <body>
   <div class="d-flex" id="layout">
-    <aside class="sidebar p-3">
-      <div class="d-flex align-items-center gap-2 mb-1">
-        <span class="brand-badge"><i class="bi bi-shop"></i></span>
-        <div>
-          <h5 class="text-white mb-0 fw-bold">SmartPOS</h5>
-          <small style="color:#8db5ac; font-size:0.75rem;">Sistem Kasir &amp; Inventori</small>
+    <!-- Sidebar Desktop & Drawer Mobile (Offcanvas) -->
+    <aside class="sidebar offcanvas-lg offcanvas-start p-3" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+        <div class="d-flex align-items-center gap-2">
+          <span class="brand-badge"><i class="bi bi-shop"></i></span>
+          <div>
+            <h5 class="text-white mb-0 fw-bold" id="mobileSidebarLabel">SmartPOS</h5>
+            <small style="color:#8db5ac; font-size:0.75rem;">Sistem Kasir &amp; Inventori</small>
+          </div>
         </div>
+        <button
+          type="button"
+          class="btn-close btn-close-white d-lg-none"
+          data-bs-dismiss="offcanvas"
+          data-bs-target="#mobileSidebar"
+          aria-label="Tutup menu"
+        ></button>
       </div>
       <hr class="border-secondary opacity-25 my-3">
       <nav class="nav flex-column gap-1">
@@ -32,15 +39,30 @@
         <a class="nav-link {{ 'active' if request.endpoint in ['produk', 'produk_tambah', 'produk_edit'] else '' }}" href="{{ url_for('produk') }}">
           <i class="bi bi-box-seam"></i> Produk
         </a>
+        {% if current_user and current_user.role == 'admin' %}
         <a class="nav-link {{ 'active' if request.endpoint == 'kategori' else '' }}" href="{{ url_for('kategori') }}">
           <i class="bi bi-tags"></i> Kategori
         </a>
+        {% endif %}
         <a class="nav-link {{ 'active' if request.endpoint in ['transaksi', 'transaksi_detail'] else '' }}" href="{{ url_for('transaksi') }}">
           <i class="bi bi-receipt"></i> Riwayat Transaksi
+        </a>
+        {% if current_user and current_user.role == 'admin' %}
+        <hr class="border-secondary opacity-25 my-2">
+        <div class="px-2 pb-1 text-uppercase" style="font-size: 0.68rem; letter-spacing: 0.06em; color: #7da198;">Administrasi</div>
+        <a class="nav-link {{ 'active' if request.endpoint == 'stok_log' else '' }}" href="{{ url_for('stok_log') }}">
+          <i class="bi bi-arrow-left-right"></i> Mutasi Stok
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'audit_log' else '' }}" href="{{ url_for('audit_log') }}">
+          <i class="bi bi-journal-text"></i> Audit Log
+        </a>
+        <a class="nav-link {{ 'active' if request.endpoint == 'pengguna' else '' }}" href="{{ url_for('pengguna') }}">
+          <i class="bi bi-people"></i> Pengguna
         </a>
         <a class="nav-link {{ 'active' if request.endpoint == 'backup' else '' }}" href="{{ url_for('backup') }}">
           <i class="bi bi-database"></i> Backup Database
         </a>
+        {% endif %}
       </nav>
       <div class="sidebar-footer">
         <div class="fw-semibold text-white-50">Automation System</div>
@@ -49,13 +71,89 @@
     </aside>
 
     <main class="flex-grow-1 min-w-0">
-      <header class="topbar px-4 py-3 d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-2">
-          <span class="fw-semibold text-dark">Smart Point of Sale</span>
-          <span class="badge rounded-pill" style="background: var(--brand-soft); color: var(--brand-primary);">Emerald Edition</span>
+      <header class="topbar px-3 px-md-4 py-2 d-flex justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <button
+            class="btn topbar-menu-btn d-lg-none flex-shrink-0"
+            type="button"
+            data-bs-toggle="offcanvas"
+            data-bs-target="#mobileSidebar"
+            aria-controls="mobileSidebar"
+            aria-label="Buka menu navigasi"
+          >
+            <i class="bi bi-list"></i>
+          </button>
+          <span class="fw-bold text-dark topbar-title text-truncate d-none d-sm-inline">Smart Point of Sale</span>
+          <span class="fw-bold text-dark topbar-title d-inline d-sm-none">SmartPOS</span>
+          <span class="badge rounded-pill topbar-edition-badge d-none d-md-inline-flex">Emerald Edition</span>
         </div>
-        <div class="small text-muted d-none d-sm-block">
-          <i class="bi bi-calendar3 me-1"></i>{{ today_label }}
+
+        <div class="d-flex align-items-center gap-2 gap-sm-3">
+          <div class="topbar-date-pill d-none d-md-inline-flex align-items-center gap-2 num">
+            <i class="bi bi-calendar3 text-success"></i>
+            <span>{{ today_label }}</span>
+          </div>
+
+          {% if current_user %}
+          {% set is_admin_user = current_user.role == 'admin' %}
+          {% set initial = (current_user.nama_lengkap[:1] or current_user.username[:1] or 'U')|upper %}
+          <div class="dropdown">
+            <button
+              class="topbar-user-btn d-inline-flex align-items-center gap-2"
+              type="button"
+              id="userMenuDropdown"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+            >
+              <span class="topbar-avatar {{ 'is-admin' if is_admin_user else 'is-kasir' }}">{{ initial }}</span>
+              <span class="d-none d-sm-inline-flex align-items-center gap-2">
+                <span class="fw-semibold text-dark topbar-user-name">{{ current_user.nama_lengkap }}</span>
+                <span class="topbar-role-pill {{ 'is-admin' if is_admin_user else 'is-kasir' }}">
+                  <i class="bi {{ 'bi-shield-check' if is_admin_user else 'bi-person-badge' }} me-1"></i>{{ 'ADMIN' if is_admin_user else 'KASIR' }}
+                </span>
+              </span>
+              <i class="bi bi-chevron-down small text-muted ms-1"></i>
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end topbar-dropdown mt-2" aria-labelledby="userMenuDropdown">
+              <li class="px-3 py-2 border-bottom mb-1">
+                <div class="fw-semibold text-dark">{{ current_user.nama_lengkap }}</div>
+                <div class="small text-muted d-flex align-items-center gap-2 mt-1">
+                  <span>@{{ current_user.username }}</span>
+                  <span class="topbar-role-pill {{ 'is-admin' if is_admin_user else 'is-kasir' }}">
+                    {{ 'Administrator' if is_admin_user else 'Kasir' }}
+                  </span>
+                </div>
+              </li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{{ url_for('ganti_password') }}">
+                  <i class="bi bi-key text-muted"></i> Ganti Password
+                </a>
+              </li>
+              {% if is_admin_user %}
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{{ url_for('pengguna') }}">
+                  <i class="bi bi-people text-muted"></i> Manajemen Pengguna
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="{{ url_for('audit_log') }}">
+                  <i class="bi bi-journal-text text-muted"></i> Audit Log
+                </a>
+              </li>
+              {% endif %}
+              <li><hr class="dropdown-divider my-1"></li>
+              <li>
+                <form method="post" action="{{ url_for('logout') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="dropdown-item text-danger d-flex align-items-center gap-2 py-2 fw-medium" type="submit">
+                    <i class="bi bi-box-arrow-right"></i> Keluar
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </div>
+          {% endif %}
         </div>
       </header>
 
@@ -74,7 +172,7 @@
     </main>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
   <script src="{{ url_for('static', filename='js/script.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>

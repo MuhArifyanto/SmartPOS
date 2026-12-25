@@ -6,6 +6,7 @@
 </div>
 
 <form method="post" action="{{ url_for('checkout') }}" id="checkout-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="items" id="cart-data">
   <div class="row g-4">
     <div class="col-lg-7">
@@ -16,28 +17,32 @@
         </div>
         <div class="card-body">
           {% if products %}
-          <div class="row g-2">
+          <div class="row g-2" id="kasir-product-grid">
             {% for p in products %}
             <div class="col-sm-6 product-item-col" data-search="{{ p.kode_produk }} {{ p.nama_produk }} {{ p.nama_kategori }} {{ p.supplier }}">
               <button
                 type="button"
-                class="product-choice btn text-start w-100"
+                class="product-choice btn text-start w-100 h-100"
                 data-id="{{ p.id }}"
                 data-name="{{ p.nama_produk }}"
                 data-price="{{ p.harga }}"
                 data-stock="{{ p.stok }}"
               >
                 <div class="d-flex justify-content-between align-items-start gap-2">
-                  <span class="fw-semibold text-dark">{{ p.nama_produk }}</span>
-                  <span class="badge bg-{{ 'danger' if p.stok <= 5 else 'light text-dark border' }} num">Stok {{ p.stok }}</span>
+                  <span class="fw-semibold text-dark text-truncate">{{ p.nama_produk }}</span>
+                  <span class="badge flex-shrink-0 bg-{{ 'danger' if p.stok <= 5 else 'light text-dark border' }} num">Stok {{ p.stok }}</span>
                 </div>
-                <div class="d-flex justify-content-between align-items-center mt-1">
-                  <small class="text-muted">{{ p.nama_kategori }} · {{ p.kode_produk }}</small>
-                  <span class="fw-bold text-success num">{{ p.harga|rupiah }}</span>
+                <div class="d-flex justify-content-between align-items-center gap-2 mt-1">
+                  <small class="text-muted text-truncate min-w-0">{{ p.nama_kategori }} · {{ p.kode_produk }}</small>
+                  <span class="fw-bold text-success num flex-shrink-0">{{ p.harga|rupiah }}</span>
                 </div>
               </button>
             </div>
             {% endfor %}
+          </div>
+          <div class="empty-state py-4 d-none" id="kasir-empty-search">
+            <i class="bi bi-search"></i>
+            <p class="mb-0">Tidak ada produk yang cocok dengan pencarian.</p>
           </div>
           {% else %}
           <div class="empty-state">
@@ -46,6 +51,14 @@
           </div>
           {% endif %}
         </div>
+        {% if products %}
+        <div class="card-footer bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3 px-4 border-top" id="kasir-pagination-footer">
+          <small class="text-muted num" id="kasir-page-info"></small>
+          <nav aria-label="Navigasi halaman produk kasir">
+            <ul class="pagination pagination-sm mb-0" id="kasir-pagination"></ul>
+          </nav>
+        </div>
+        {% endif %}
       </div>
     </div>
 

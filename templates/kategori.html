@@ -1,59 +1,137 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="mb-4">
-  <h2 class="fw-bold mb-1">Kategori Produk</h2>
-  <p class="text-muted mb-0">Kelola pengelompokan produk untuk mempermudah pencarian dan laporan.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">Kategori Produk</h2>
+    <p class="text-muted mb-0">Kelola pengelompokan produk untuk mempermudah pencarian dan laporan.</p>
+  </div>
+  <a class="btn btn-light border mobile-action-bar-btn" href="{{ url_for('produk') }}">
+    <i class="bi bi-box-seam me-1"></i> Lihat Produk
+  </a>
 </div>
 
-<div class="row g-4">
-  <div class="col-lg-4">
-    <div class="card">
-      <div class="card-header">Tambah Kategori Baru</div>
-      <div class="card-body">
+<div class="row g-4 align-items-stretch">
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <div class="card kategori-form-card">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-plus-circle text-success"></i>
+        <span>Tambah Kategori Baru</span>
+      </div>
+      <div class="card-body p-4">
         <form method="post" action="{{ url_for('kategori_tambah') }}">
-          <label class="form-label fw-semibold">Nama Kategori</label>
-          <input name="nama_kategori" class="form-control mb-3" placeholder="Contoh: Makanan Ringan" required>
-          <button class="btn btn-primary w-100">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="form-label small fw-semibold text-muted mb-1" for="namaKategoriBaru">Nama Kategori</label>
+          <input id="namaKategoriBaru" name="nama_kategori" class="form-control mb-3" placeholder="Contoh: Makanan Ringan" required>
+          <button class="btn btn-primary w-100" type="submit">
             <i class="bi bi-plus-lg me-1"></i> Tambah Kategori
           </button>
         </form>
       </div>
     </div>
+
+    <div class="card flex-grow-1">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-bar-chart-line text-success"></i>
+        <span>Ringkasan</span>
+      </div>
+      <div class="card-body p-4 d-flex flex-column justify-content-between gap-3">
+        <div class="kategori-stat-row d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Total Kategori</span>
+          <span class="fw-bold num fs-5 text-dark">{{ total_kategori }}</span>
+        </div>
+        <div class="kategori-stat-row d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Produk Terkelompok</span>
+          <span class="fw-bold num fs-5 text-success">{{ total_produk_terkait }}</span>
+        </div>
+        <div class="kategori-stat-row d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Kategori Tanpa Produk</span>
+          <span class="fw-bold num fs-5 {{ 'text-warning' if kategori_kosong > 0 else 'text-muted' }}">{{ kategori_kosong }}</span>
+        </div>
+        <div class="small text-muted pt-2 border-top mb-0">
+          <i class="bi bi-info-circle me-1"></i>Kategori yang masih dipakai produk tidak dapat dihapus demi menjaga integritas data.
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="col-lg-8">
-    <div class="card">
-      <div class="card-header">Daftar Kategori</div>
-      <div class="table-responsive">
-        <table class="table table-hover align-middle">
+    <div class="card h-100 d-flex flex-column">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="d-flex align-items-center gap-2">
+          <i class="bi bi-tags text-success"></i>
+          <span>Daftar Kategori</span>
+        </span>
+        <span class="badge rounded-pill" style="background: var(--brand-soft); color: var(--brand-primary);">
+          {{ total_kategori }} kategori
+        </span>
+      </div>
+      <div class="table-responsive flex-grow-1">
+        <table class="table table-hover align-middle kategori-table">
           <thead>
             <tr>
+              <th class="text-center" style="width: 56px;">No</th>
               <th>Nama Kategori</th>
-              <th class="text-center" style="width: 140px;">Jumlah Produk</th>
-              <th class="text-end" style="width: 110px;">Aksi</th>
+              <th class="text-center" style="width: 150px;">Jumlah Produk</th>
+              <th class="text-end" style="width: 190px;">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {% for c in categories %}
             <tr>
+              <td class="text-center text-muted num">{{ start_item + loop.index0 }}</td>
               <td>
-                <form class="d-flex gap-2" method="post" action="{{ url_for('kategori_edit', category_id=c.id) }}">
-                  <input name="nama_kategori" class="form-control form-control-sm" value="{{ c.nama_kategori }}" required>
-                  <button class="btn btn-sm btn-outline-primary text-nowrap">Simpan</button>
+                <form id="edit-kat-{{ c.id }}" method="post" action="{{ url_for('kategori_edit', category_id=c.id) }}" class="d-none">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 </form>
+                <input
+                  form="edit-kat-{{ c.id }}"
+                  name="nama_kategori"
+                  class="form-control form-control-sm kategori-input"
+                  value="{{ c.nama_kategori }}"
+                  aria-label="Nama kategori {{ c.nama_kategori }}"
+                  required
+                >
               </td>
               <td class="text-center num">
-                <span class="badge text-bg-light border">{{ c.jumlah_produk }}</span>
+                <a
+                  href="{{ url_for('produk', kategori=c.id) }}"
+                  class="badge text-decoration-none kategori-count-badge {{ 'has-items' if c.jumlah_produk > 0 else 'is-empty' }}"
+                  title="Lihat produk dalam kategori {{ c.nama_kategori }}"
+                >
+                  {{ c.jumlah_produk }} produk
+                </a>
               </td>
-              <td class="text-end">
-                <form method="post" action="{{ url_for('kategori_hapus', category_id=c.id) }}" onsubmit="return confirm('Yakin ingin menghapus kategori {{ c.nama_kategori }}?')">
-                  <button class="btn btn-sm btn-outline-danger">Hapus</button>
-                </form>
+              <td class="text-end text-nowrap">
+                <div class="d-inline-flex align-items-center gap-2">
+                  <button
+                    type="submit"
+                    form="edit-kat-{{ c.id }}"
+                    class="btn btn-sm btn-outline-primary kategori-action-btn"
+                    title="Simpan perubahan nama kategori"
+                  >
+                    <i class="bi bi-check2 me-1"></i>Simpan
+                  </button>
+                  <form
+                    method="post"
+                    action="{{ url_for('kategori_hapus', category_id=c.id) }}"
+                    data-confirm="Yakin ingin menghapus kategori {{ c.nama_kategori }}?"
+                    class="d-inline"
+                  >
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button
+                      type="submit"
+                      class="btn btn-sm btn-outline-danger kategori-action-btn"
+                      title="{{ 'Masih digunakan oleh ' ~ c.jumlah_produk ~ ' produk' if c.jumlah_produk > 0 else 'Hapus kategori' }}"
+                    >
+                      <i class="bi bi-trash3 me-1"></i>Hapus
+                    </button>
+                  </form>
+                </div>
               </td>
             </tr>
             {% else %}
             <tr>
-              <td colspan="3">
+              <td colspan="4">
                 <div class="empty-state">
                   <i class="bi bi-tags"></i>
                   <p class="mb-0">Belum ada kategori tersimpan.</p>
@@ -64,6 +142,35 @@
           </tbody>
         </table>
       </div>
+
+      {% if total_kategori > 0 %}
+      <div class="card-footer bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3 px-4 border-top mt-auto">
+        <small class="text-muted num">
+          Menampilkan <strong>{{ start_item }}–{{ end_item }}</strong> dari <strong>{{ total_kategori }}</strong> kategori (Halaman {{ page }} dari {{ total_pages }})
+        </small>
+        {% if total_pages > 1 %}
+        <nav aria-label="Navigasi halaman kategori">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {{ 'disabled' if page <= 1 else '' }}">
+              <a class="page-link" href="{{ url_for('kategori', page=page - 1) if page > 1 else '#' }}" tabindex="{{ '-1' if page <= 1 else '0' }}" aria-label="Sebelumnya">
+                &laquo; Prev
+              </a>
+            </li>
+            {% for num in range(1, total_pages + 1) %}
+            <li class="page-item {{ 'active' if num == page else '' }}">
+              <a class="page-link num" href="{{ url_for('kategori', page=num) }}">{{ num }}</a>
+            </li>
+            {% endfor %}
+            <li class="page-item {{ 'disabled' if page >= total_pages else '' }}">
+              <a class="page-link" href="{{ url_for('kategori', page=page + 1) if page < total_pages else '#' }}" tabindex="{{ '-1' if page >= total_pages else '0' }}" aria-label="Berikutnya">
+                Next &raquo;
+              </a>
+            </li>
+          </ul>
+        </nav>
+        {% endif %}
+      </div>
+      {% endif %}
     </div>
   </div>
 </div>

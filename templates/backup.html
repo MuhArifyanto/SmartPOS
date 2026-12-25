@@ -2,17 +2,24 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
   <div>
-    <h2 class="fw-bold mb-1">Backup Database</h2>
-    <p class="text-muted mb-0">Salinan database konsisten dibuat menggunakan API resmi SQLite <code>Connection.backup()</code>.</p>
+    <h2 class="fw-bold mb-1">Backup &amp; Restore Database</h2>
+    <p class="text-muted mb-0">Salinan konsisten dibuat memakai API SQLite <code>Connection.backup()</code>. Retensi otomatis menyimpan <strong>{{ max_backups }}</strong> file terbaru.</p>
   </div>
-  <form method="post" action="{{ url_for('backup_create') }}">
-    <button class="btn btn-primary" type="submit">
+  <form method="post" action="{{ url_for('backup_create') }}" class="mobile-action-bar">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary w-100" type="submit">
       <i class="bi bi-database-add me-1"></i> Buat Backup Database
     </button>
   </form>
 </div>
 
 <div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-archive text-success me-2"></i>Daftar File Backup</span>
+    <span class="badge rounded-pill" style="background: var(--brand-soft); color: var(--brand-primary);">
+      {{ files|length }} / {{ max_backups }} file
+    </span>
+  </div>
   <div class="table-responsive">
     <table class="table table-hover align-middle">
       <thead>
@@ -20,19 +27,48 @@
           <th>Nama File Backup</th>
           <th>Waktu Dibuat</th>
           <th class="text-end">Ukuran</th>
-          <th class="text-end" style="width: 140px;">Aksi</th>
+          <th class="text-end" style="width: 300px;">Aksi</th>
         </tr>
       </thead>
       <tbody>
         {% for f in files %}
         <tr>
-          <td class="fw-semibold"><i class="bi bi-file-earmark-binary text-muted me-2"></i>{{ f.name }}</td>
-          <td class="text-muted num">{{ f.stat().st_mtime|format_timestamp }}</td>
-          <td class="text-end num">{{ (f.stat().st_size / 1024)|round(1) }} KB</td>
-          <td class="text-end">
-            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('backup_download', filename=f.name) }}">
-              <i class="bi bi-download me-1"></i> Download
-            </a>
+          <td class="fw-semibold">
+            <i class="bi bi-file-earmark-binary text-muted me-2"></i>{{ f.name }}
+            {% if f.is_prerestore %}
+            <span class="badge text-bg-light border ms-1" style="font-size: 0.68rem;">Pre-Restore</span>
+            {% endif %}
+          </td>
+          <td class="text-muted num text-nowrap">{{ f.mtime|format_timestamp }}</td>
+          <td class="text-end num text-nowrap">{{ f.size_kb }} KB</td>
+          <td class="text-end text-nowrap">
+            <div class="d-inline-flex align-items-center gap-1">
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('backup_download', filename=f.name) }}">
+                <i class="bi bi-download me-1"></i>Download
+              </a>
+              <form
+                method="post"
+                action="{{ url_for('backup_restore', filename=f.name) }}"
+                class="d-inline"
+                data-confirm="Pulihkan database dari {{ f.name }}? Sistem akan membuat backup pengaman otomatis terlebih dahulu."
+              >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-success" type="submit">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>Restore
+                </button>
+              </form>
+              <form
+                method="post"
+                action="{{ url_for('backup_delete', filename=f.name) }}"
+                class="d-inline"
+                data-confirm="Hapus permanen file backup {{ f.name }}?"
+              >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger" type="submit" title="Hapus backup">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </form>
+            </div>
           </td>
         </tr>
         {% else %}

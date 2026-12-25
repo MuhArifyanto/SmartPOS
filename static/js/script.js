@@ -1,4 +1,19 @@
 document.addEventListener("DOMContentLoaded", () => {
+  // Delegasi konfirmasi aman untuk seluruh form dengan atribut data-confirm
+  document.querySelectorAll("form[data-confirm]").forEach((confirmForm) => {
+    confirmForm.addEventListener("submit", (e) => {
+      const message = confirmForm.dataset.confirm || "Yakin ingin melanjutkan?";
+      if (!window.confirm(message)) {
+        e.preventDefault();
+      }
+    });
+  });
+
+  // Delegasi tombol cetak tanpa inline onclick (mendukung CSP ketat)
+  document.querySelectorAll("[data-print]").forEach((printBtn) => {
+    printBtn.addEventListener("click", () => window.print());
+  });
+
   const buttons = document.querySelectorAll(".product-choice");
   const list = document.querySelector("#cart-items");
   const subtotalEl = document.querySelector("#cart-subtotal");
@@ -49,28 +64,61 @@ document.addEventListener("DOMContentLoaded", () => {
     return { subtotal, discount, total, payment };
   }
 
+  function createEmptyCartState() {
+    const empty = document.createElement("div");
+    empty.className = "empty-state py-3";
+    const icon = document.createElement("i");
+    icon.className = "bi bi-cart-x";
+    const text = document.createElement("p");
+    text.className = "mb-0 small";
+    text.textContent = "Belum ada produk di keranjang.";
+    empty.append(icon, text);
+    return empty;
+  }
+
+  function createCartButton(label, dataAttr, id, className, title) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = className;
+    btn.dataset[dataAttr] = id;
+    btn.title = title;
+    btn.textContent = label;
+    return btn;
+  }
+
   function draw() {
     list.innerHTML = "";
     const entries = Object.values(cart);
 
     if (!entries.length) {
-      list.innerHTML =
-        '<div class="empty-state py-3"><i class="bi bi-cart-x"></i><p class="mb-0 small">Belum ada produk di keranjang.</p></div>';
+      list.append(createEmptyCartState());
     } else {
       entries.forEach((item) => {
         const row = document.createElement("div");
         row.className = "cart-line d-flex justify-content-between align-items-center gap-2";
-        row.innerHTML = `
-          <div>
-            <div class="fw-semibold">${item.name}</div>
-            <small class="text-muted num">${money(item.price)} × ${item.qty} = <b>${money(item.price * item.qty)}</b></small>
-          </div>
-          <div class="d-flex align-items-center gap-1">
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-dec="${item.id}" title="Kurangi">−</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-inc="${item.id}" title="Tambah">+</button>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-remove="${item.id}" title="Hapus">×</button>
-          </div>
-        `;
+
+        const info = document.createElement("div");
+        const nameEl = document.createElement("div");
+        nameEl.className = "fw-semibold";
+        nameEl.textContent = item.name;
+
+        const detailEl = document.createElement("small");
+        detailEl.className = "text-muted num";
+        detailEl.append(`${money(item.price)} × ${item.qty} = `);
+        const lineTotalEl = document.createElement("b");
+        lineTotalEl.textContent = money(item.price * item.qty);
+        detailEl.append(lineTotalEl);
+        info.append(nameEl, detailEl);
+
+        const actions = document.createElement("div");
+        actions.className = "d-flex align-items-center gap-1";
+        actions.append(
+          createCartButton("−", "dec", item.id, "btn btn-sm btn-outline-secondary", "Kurangi"),
+          createCartButton("+", "inc", item.id, "btn btn-sm btn-outline-secondary", "Tambah"),
+          createCartButton("×", "remove", item.id, "btn btn-sm btn-outline-danger", "Hapus")
+        );
+
+        row.append(info, actions);
         list.append(row);
       });
     }
@@ -101,9 +149,12 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   list.addEventListener("click", (e) => {
-    const incId = e.target.dataset.inc;
-    const decId = e.target.dataset.dec;
-    const remId = e.target.dataset.remove;
+    const incBtn = e.target.closest("[data-inc]");
+    const decBtn = e.target.closest("[data-dec]");
+    const remBtn = e.target.closest("[data-remove]");
+    const incId = incBtn?.dataset.inc;
+    const decId = decBtn?.dataset.dec;
+    const remId = remBtn?.dataset.remove;
 
     if (incId && cart[incId]) {
       if (cart[incId].qty < cart[incId].stock) {
@@ -125,15 +176,106 @@ document.addEventListener("DOMContentLoaded", () => {
   if (discountInput) discountInput.addEventListener("input", computeSummary);
   if (paymentInput) paymentInput.addEventListener("input", computeSummary);
 
+  // Client-side pagination pada daftar produk kasir agar keranjang tidak hilang saat pindah halaman
+  const productCols = Array.from(document.querySelectorAll(".product-item-col"));
+  const paginationList = document.querySelector("#kasir-pagination");
+  const pageInfoEl = document.querySelector("#kasir-page-info");
+  const paginationFooter = document.querySelector("#kasir-pagination-footer");
+  const emptySearchEl = document.querySelector("#kasir-empty-search");
+  const PER_PAGE = 8;
+  let currentPage = 1;
+
+  function createPageItem(label, targetPage, { active = false, disabled = false } = {}) {
+    const li = document.createElement("li");
+    li.className = "page-item";
+    if (active) li.classList.add("active");
+    if (disabled) li.classList.add("disabled");
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "page-link num";
+    btn.textContent = label;
+    if (disabled) {
+      btn.disabled = true;
+    } else {
+      btn.addEventListener("click", () => {
+        currentPage = targetPage;
+        renderProductPage();
+      });
+    }
+    li.append(btn);
+    return li;
+  }
+
+  function renderProductPage() {
+    if (!productCols.length) return;
+    const term = (searchInput?.value || "").trim().toLowerCase();
+    const matched = productCols.filter((col) => {
+      const text = (col.dataset.search || "").toLowerCase();
+      return text.includes(term);
+    });
+
+    const totalItems = matched.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / PER_PAGE));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIdx = (currentPage - 1) * PER_PAGE;
+    const endIdx = startIdx + PER_PAGE;
+    const visibleSet = new Set(matched.slice(startIdx, endIdx));
+
+    productCols.forEach((col) => {
+      col.style.display = visibleSet.has(col) ? "" : "none";
+    });
+
+    if (emptySearchEl) {
+      emptySearchEl.classList.toggle("d-none", totalItems > 0);
+    }
+
+    if (paginationFooter) {
+      paginationFooter.classList.toggle("d-none", totalItems === 0);
+    }
+
+    if (pageInfoEl) {
+      if (totalItems > 0) {
+        const displayStart = startIdx + 1;
+        const displayEnd = Math.min(endIdx, totalItems);
+        pageInfoEl.textContent = `Menampilkan ${displayStart}–${displayEnd} dari ${totalItems} produk (Halaman ${currentPage} dari ${totalPages})`;
+      } else {
+        pageInfoEl.textContent = "";
+      }
+    }
+
+    if (paginationList) {
+      paginationList.innerHTML = "";
+      if (totalPages > 1) {
+        paginationList.append(
+          createPageItem("« Prev", currentPage - 1, { disabled: currentPage <= 1 })
+        );
+        for (let p = 1; p <= totalPages; p += 1) {
+          paginationList.append(
+            createPageItem(String(p), p, { active: p === currentPage })
+          );
+        }
+        paginationList.append(
+          createPageItem("Next »", currentPage + 1, { disabled: currentPage >= totalPages })
+        );
+      }
+    }
+  }
+
   if (searchInput) {
     searchInput.addEventListener("input", () => {
-      const term = searchInput.value.trim().toLowerCase();
-      document.querySelectorAll(".product-item-col").forEach((col) => {
-        const text = (col.dataset.search || "").toLowerCase();
-        col.style.display = text.includes(term) ? "" : "none";
-      });
+      currentPage = 1;
+      renderProductPage();
+    });
+    // Cegah tombol Enter di kolom pencarian tidak sengaja mengirim transaksi
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") e.preventDefault();
     });
   }
+
+  renderProductPage();
 
   form.addEventListener("submit", (e) => {
     if (!Object.keys(cart).length) {

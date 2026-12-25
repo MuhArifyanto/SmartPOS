@@ -1,81 +1,239 @@
 {% extends 'base.html' %}
 {% block content %}
+{% set total_item = details|length %}
+{% set total_unit = details|sum(attribute='jumlah') %}
+
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
   <div>
+    <nav aria-label="breadcrumb" class="mb-1">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item"><a href="{{ url_for('transaksi') }}" class="text-decoration-none">Riwayat Transaksi</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ transaction.kode_transaksi }}</li>
+      </ol>
+    </nav>
     <h2 class="fw-bold mb-1">Detail &amp; Struk Transaksi</h2>
     <p class="text-muted mb-0">Rincian pembelian tersimpan secara permanen sebagai arsip transaksi.</p>
   </div>
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2 mobile-action-bar">
     <a class="btn btn-light border" href="{{ url_for('transaksi') }}">
       <i class="bi bi-arrow-left me-1"></i> Kembali
     </a>
-    <button class="btn btn-primary" onclick="window.print()">
+    <button class="btn btn-primary" type="button" data-print>
       <i class="bi bi-printer me-1"></i> Cetak Struk
     </button>
   </div>
 </div>
 
-<div class="card receipt">
-  <div class="card-body p-4">
-    <div class="row align-items-start border-bottom pb-3 mb-3">
-      <div class="col">
-        <div class="small text-muted">Kode Transaksi</div>
-        <h5 class="fw-bold mb-1">{{ transaction.kode_transaksi }}</h5>
-        <small class="text-muted"><i class="bi bi-clock me-1"></i>{{ transaction.tanggal_transaksi }}</small>
+<div class="row g-4 align-items-stretch receipt-layout">
+  <!-- Kolom Kiri: Struk Pembayaran Resmi -->
+  <div class="col-lg-8 receipt-print-col">
+    <div class="card receipt-card h-100 d-flex flex-column">
+      <div class="receipt-header p-4 {{ 'is-void' if transaction.status == 'VOID' else '' }}">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+          <div class="d-flex align-items-center gap-3">
+            <span class="receipt-brand-badge"><i class="bi bi-shop"></i></span>
+            <div>
+              <h4 class="fw-bold mb-0 text-white">SmartPOS</h4>
+              <small style="color: #cfe7e1;">Struk Pembayaran Resmi</small>
+            </div>
+          </div>
+          <div class="text-sm-end">
+            {% if transaction.status == 'VOID' %}
+            <span class="receipt-status-badge is-void mb-2">
+              <i class="bi bi-x-circle-fill me-1"></i>DIBATALKAN (VOID)
+            </span>
+            {% else %}
+            <span class="receipt-status-badge mb-2">
+              <i class="bi bi-check-circle-fill me-1"></i>LUNAS
+            </span>
+            {% endif %}
+            <div class="fw-bold text-white num" style="letter-spacing: 0.02em;">{{ transaction.kode_transaksi }}</div>
+            <small style="color: #cfe7e1;" class="num d-block">
+              <i class="bi bi-clock me-1"></i>{{ transaction.tanggal_transaksi }}
+            </small>
+            <small style="color: #cfe7e1;">
+              <i class="bi bi-person me-1"></i>Kasir: {{ transaction.kasir_nama or 'Sistem' }}
+            </small>
+          </div>
+        </div>
       </div>
-      <div class="col text-end">
-        <h5 class="fw-bold mb-0" style="color: var(--brand-primary);">SmartPOS</h5>
-        <small class="text-muted">Struk Pembayaran Resmi</small>
+
+      <div class="card-body p-4 d-flex flex-column flex-grow-1">
+        {% if transaction.status == 'VOID' %}
+        <div class="alert alert-danger small mb-4">
+          <div class="fw-bold mb-1"><i class="bi bi-exclamation-octagon me-1"></i>Transaksi ini telah dibatalkan (VOID)</div>
+          <div>Oleh: <strong>{{ transaction.void_by or '-' }}</strong> &middot; Waktu: <span class="num">{{ transaction.void_at or '-' }}</span></div>
+          <div>Alasan: {{ transaction.void_reason or '-' }}</div>
+        </div>
+        {% endif %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <span class="fw-semibold text-dark">
+            <i class="bi bi-bag-check text-success me-2"></i>Rincian Barang
+          </span>
+          <span class="badge rounded-pill" style="background: var(--brand-soft); color: var(--brand-primary);">
+            {{ total_item }} jenis &middot; {{ total_unit }} unit
+          </span>
+        </div>
+
+        <div class="table-responsive receipt-table-wrap mb-4">
+          <table class="table align-middle receipt-table">
+            <thead>
+              <tr>
+                <th class="text-center" style="width: 52px;">No</th>
+                <th>Produk</th>
+                <th class="text-end" style="width: 140px;">Harga Satuan</th>
+                <th class="text-center" style="width: 84px;">Qty</th>
+                <th class="text-end" style="width: 145px;">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in details %}
+              <tr>
+                <td class="text-center text-muted num">{{ loop.index }}</td>
+                <td>
+                  <div class="fw-semibold text-dark">{{ d.nama_produk }}</div>
+                  <small class="text-muted">{{ d.kode_produk }}</small>
+                </td>
+                <td class="text-end num">{{ d.harga_satuan|rupiah }}</td>
+                <td class="text-center num">
+                  <span class="badge text-bg-light border">{{ d.jumlah }}</span>
+                </td>
+                <td class="text-end fw-semibold text-dark num">{{ d.subtotal|rupiah }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="row justify-content-end mt-auto">
+          <div class="col-md-7 col-xl-6">
+            <div class="receipt-summary-box p-3">
+              <div class="d-flex justify-content-between align-items-center py-1">
+                <span class="text-muted">Subtotal</span>
+                <span class="fw-semibold num">{{ transaction.subtotal_harga|rupiah }}</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center py-1">
+                <span class="text-muted">Diskon</span>
+                {% if transaction.diskon > 0 %}
+                <span class="fw-semibold text-success num">-{{ transaction.diskon|rupiah }}</span>
+                {% else %}
+                <span class="text-muted num">—</span>
+                {% endif %}
+              </div>
+              <div class="receipt-total-bar d-flex justify-content-between align-items-center px-3 py-2 my-2">
+                <span class="fw-bold text-dark">Total Bayar</span>
+                <span class="fs-5 fw-bold num" style="color: var(--brand-primary);">{{ transaction.total_harga|rupiah }}</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center py-1">
+                <span class="text-muted">Jumlah Bayar (Tunai)</span>
+                <span class="fw-semibold num">{{ transaction.jumlah_bayar|rupiah }}</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center pt-1 border-top mt-1">
+                <span class="text-muted fw-medium">Kembalian</span>
+                <span class="fw-bold text-success num">{{ transaction.kembalian|rupiah }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="receipt-footer text-center mt-4 pt-3">
+          <div class="fw-semibold text-dark small">Terima kasih telah berbelanja di SmartPOS</div>
+          <small class="text-muted">Simpan struk ini sebagai bukti pembayaran yang sah.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kolom Kanan: Ringkasan & Aksi Cepat -->
+  <div class="col-lg-4 d-flex flex-column gap-4 no-print">
+    <div class="card">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-receipt-cutoff text-success"></i>
+        <span>Ringkasan Transaksi</span>
+      </div>
+      <div class="card-body p-4 d-flex flex-column gap-3">
+        <div class="kategori-stat-row d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Status</span>
+          {% if transaction.status == 'VOID' %}
+          <span class="badge rounded-pill text-bg-danger">
+            <i class="bi bi-x-circle me-1"></i>VOID
+          </span>
+          {% else %}
+          <span class="badge rounded-pill text-success border" style="background: var(--brand-soft); border-color: #cfe7e1 !important;">
+            <i class="bi bi-check2 me-1"></i>Lunas
+          </span>
+          {% endif %}
+        </div>
+        <div class="kategori-stat-row d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Kasir</span>
+          <span class="fw-semibold small">{{ transaction.kasir_nama or 'Sistem' }}</span>
+        </div>
+        <div class="kategori-stat-row d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Total Item</span>
+          <span class="fw-semibold num">{{ total_item }} jenis ({{ total_unit }} unit)</span>
+        </div>
+        <div class="kategori-stat-row d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Waktu</span>
+          <span class="fw-semibold num small text-end">{{ transaction.tanggal_transaksi }}</span>
+        </div>
+        <div class="kategori-stat-row d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Total Akhir</span>
+          <span class="fw-bold num fs-5" style="color: var(--brand-primary);">{{ transaction.total_harga|rupiah }}</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="text-muted small">Kembalian</span>
+          <span class="fw-bold num text-success">{{ transaction.kembalian|rupiah }}</span>
+        </div>
       </div>
     </div>
 
-    <div class="table-responsive mb-3">
-      <table class="table align-middle">
-        <thead>
-          <tr>
-            <th>Produk</th>
-            <th class="text-end">Harga Satuan</th>
-            <th class="text-center">Jumlah</th>
-            <th class="text-end">Subtotal</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for d in details %}
-          <tr>
-            <td>
-              <div class="fw-semibold">{{ d.nama_produk }}</div>
-              <small class="text-muted">{{ d.kode_produk }}</small>
-            </td>
-            <td class="text-end num">{{ d.harga_satuan|rupiah }}</td>
-            <td class="text-center num">{{ d.jumlah }}</td>
-            <td class="text-end fw-semibold num">{{ d.subtotal|rupiah }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div class="card">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-lightning-charge text-success"></i>
+        <span>Aksi Cepat</span>
+      </div>
+      <div class="card-body p-4 d-grid gap-2">
+        <button class="btn btn-primary" type="button" data-print>
+          <i class="bi bi-printer me-1"></i> Cetak Struk
+        </button>
+        <a class="btn btn-outline-primary" href="{{ url_for('kasir') }}">
+          <i class="bi bi-cart-plus me-1"></i> Transaksi Baru
+        </a>
+        <a class="btn btn-light border" href="{{ url_for('transaksi') }}">
+          <i class="bi bi-clock-history me-1"></i> Riwayat Transaksi
+        </a>
+      </div>
     </div>
 
-    <div class="row justify-content-end">
-      <div class="col-sm-6 col-md-5">
-        <div class="d-flex justify-content-between py-1">
-          <span class="text-muted">Subtotal</span>
-          <span class="fw-semibold num">{{ transaction.subtotal_harga|rupiah }}</span>
-        </div>
-        <div class="d-flex justify-content-between py-1">
-          <span class="text-muted">Diskon</span>
-          <span class="fw-semibold text-success num">-{{ transaction.diskon|rupiah }}</span>
-        </div>
-        <div class="d-flex justify-content-between py-2 border-top border-bottom my-1 fs-5">
-          <span class="fw-bold">Total</span>
-          <span class="fw-bold num">{{ transaction.total_harga|rupiah }}</span>
-        </div>
-        <div class="d-flex justify-content-between py-1">
-          <span class="text-muted">Jumlah Bayar</span>
-          <span class="num">{{ transaction.jumlah_bayar|rupiah }}</span>
-        </div>
-        <div class="d-flex justify-content-between py-1">
-          <span class="text-muted">Kembalian</span>
-          <span class="fw-semibold num">{{ transaction.kembalian|rupiah }}</span>
+    {% if transaction.status != 'VOID' and current_user and current_user.role == 'admin' %}
+    <div class="card border-danger border-opacity-25">
+      <div class="card-header d-flex align-items-center gap-2 text-danger">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>Batalkan Transaksi (VOID)</span>
+      </div>
+      <div class="card-body p-4">
+        <form
+          method="post"
+          action="{{ url_for('transaksi_void', transaction_id=transaction.id) }}"
+          data-confirm="Batalkan transaksi {{ transaction.kode_transaksi }}? Stok produk akan dikembalikan otomatis dan tidak dapat diurungkan."
+        >
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="form-label small fw-semibold text-muted mb-1" for="voidReason">Alasan Pembatalan</label>
+          <input id="voidReason" name="alasan" maxlength="200" class="form-control form-control-sm mb-3" placeholder="Contoh: Salah input item" required>
+          <button class="btn btn-sm btn-outline-danger w-100" type="submit">
+            <i class="bi bi-x-circle me-1"></i> Void &amp; Kembalikan Stok
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card flex-grow-1">
+      <div class="card-body p-4 d-flex align-items-start gap-2 small text-muted">
+        <i class="bi bi-shield-check text-success fs-5 mt-1"></i>
+        <div>
+          <div class="fw-semibold text-dark mb-1">Arsip Harga Terkunci</div>
+          <div>Nama produk dan harga satuan pada struk ini disimpan sebagai <em>snapshot</em> saat transaksi terjadi, sehingga tidak ikut berubah jika harga produk diperbarui nanti.</div>
         </div>
       </div>
     </div>
