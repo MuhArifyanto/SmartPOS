@@ -1,5 +1,7 @@
 # SmartPOS — Sistem Kasir & Inventori (Emerald Edition)
 
+> **Repository GitHub:** https://github.com/MuhArifyanto/SmartPOS
+
 **SmartPOS** adalah aplikasi Point of Sale (POS) berbasis web berbahasa Indonesia yang dikembangkan untuk mata kuliah **Automation System**. Aplikasi ini dibangun menggunakan **Python**, **Flask**, **`sqlite3`** murni (tanpa ORM), **Jinja2**, **Bootstrap 5 (lokal / offline-ready)**, **JavaScript Vanilla**, **OpenPyXL**, dan **Waitress** sebagai server WSGI lokal.
 
 Seluruh aset frontend (Bootstrap `5.3.3`, Bootstrap Icons `1.11.3`, dan font ikon) disimpan secara lokal di `static/vendor/` sehingga aplikasi **100% dapat berjalan tanpa koneksi internet**.
