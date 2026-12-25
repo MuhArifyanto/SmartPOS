@@ -190,26 +190,51 @@ Buka **`http://127.0.0.1:5000`** di browser.
 
 ---
 
-## Screenshot Pengujian Awal
+## Screenshot Aplikasi (Versi Terbaru)
 
-Bukti pengujian 14 skenario dasar tersimpan di folder `screenshots/`:
+Seluruh screenshot berikut diambil langsung dari versi terbaru **SmartPOS (Emerald Edition)** yang berjalan lokal menggunakan **Waitress**.
 
-- ![Inisialisasi database dan seed data awal](screenshots/01_02_init_db_dan_seed.png)
-- ![Dashboard menampilkan 15 produk awal](screenshots/02_dashboard_15_produk.png)
-- ![Tambah produk beserta supplier](<screenshots/03_crud_produk(Tambah).png>)
-- ![Edit produk dan supplier](<screenshots/03_crud_produk(Edit).png>)
-- ![Konfirmasi hapus produk](<screenshots/03_crud_produk(Hapus).png>)
-- ![Kode produk duplikat ditolak](screenshots/04_kode_duplikat_ditolak.png)
-- ![Pencarian dan filter rentang harga produk](screenshots/05_pencarian_filter_harga.png)
-- ![Struk transaksi kasir 01](screenshots/06_transaksi_struk_01.png)
-- ![Stok produk berkurang setelah transaksi](screenshots/07_stok_berkurang..png)
-- ![Validasi stok tidak mencukupi](screenshots/08_stok_tidak_cukup..png)
-- ![Validasi pembayaran kurang dari total](screenshots/09_pembayaran_kurang.png)
-- ![Rollback transaksi ketika terjadi kesalahan](screenshots/10_rollback_transaksi.png)
-- ![Riwayat transaksi tetap menyimpan harga lama](screenshots/11_riwayat_harga_lama.png)
-- ![Hasil export Excel laporan penjualan](screenshots/12_export_excel.png)
-- ![Halaman backup database SQLite](screenshots/13_backup_database.png)
-- ![Dashboard menampilkan 5 produk terlaris](screenshots/14_dashboard_top5.png)
+### Autentikasi & Dashboard (Admin)
+#### 1. Halaman Login
+![Halaman Login SmartPOS](screenshots/01_login.png)
+
+#### 2. Dashboard Admin & 5 Produk Terlaris
+![Dashboard Admin SmartPOS](screenshots/02_dashboard.png)
+
+### Kasir, Produk & Kategori
+#### 3. Kasir / Point of Sale (Pagination 8 Produk/Halaman)
+![Halaman Kasir SmartPOS](screenshots/03_kasir.png)
+
+#### 4. Daftar Produk (Filter Presisi, Restock & Pagination 6 Baris/Halaman)
+![Halaman Daftar Produk SmartPOS](screenshots/04_produk.png)
+
+#### 5. Kategori Produk (Ringkasan Global & Aksi Sejajar)
+![Halaman Kategori Produk SmartPOS](screenshots/05_kategori.png)
+
+### Transaksi, Struk & Void
+#### 6. Riwayat Transaksi (Statistik, Filter Cepat, Status & Pagination)
+![Halaman Riwayat Transaksi SmartPOS](screenshots/06_transaksi.png)
+
+#### 7. Detail & Struk Transaksi (Panel Ringkasan, Cetak & Void)
+![Halaman Struk Transaksi SmartPOS](screenshots/07_struk_transaksi.png)
+
+### Administrasi, Keamanan & Operasional
+#### 8. Mutasi Stok (`stock_logs`)
+![Halaman Mutasi Stok SmartPOS](screenshots/08_mutasi_stok.png)
+
+#### 9. Audit Log Aktivitas (`audit_logs`)
+![Halaman Audit Log SmartPOS](screenshots/09_audit_log.png)
+
+#### 10. Manajemen Pengguna (Admin & Kasir)
+![Halaman Manajemen Pengguna SmartPOS](screenshots/10_pengguna.png)
+
+#### 11. Backup & Restore Database (Retensi Otomatis 15 File)
+![Halaman Backup & Restore Database SmartPOS](screenshots/11_backup.png)
+
+### Tampilan Mobile (Handphone 390×844)
+| Dashboard Mobile | Kasir Mobile | Menu Drawer (Offcanvas) |
+| :---: | :---: | :---: |
+| ![Dashboard Mobile](screenshots/12_mobile_dashboard.png) | ![Kasir Mobile](screenshots/13_mobile_kasir.png) | ![Menu Drawer Mobile](screenshots/14_mobile_menu.png) |
 
 ---
 
