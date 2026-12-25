@@ -101,8 +101,12 @@ SmartPOS/
 ├── init_db.py             # Inisialisasi schema & seed idempotent + migrasi kolom lama
 ├── run_server.py          # Runner produksi menggunakan Waitress WSGI
 ├── schema.sql             # Definisi tabel & index SQLite
+├── test_14_skenario.py    # Pengujian otomatis 14 skenario wajib (DB sementara)
 ├── requirements.txt       # Dependensi terkunci (Flask, openpyxl, waitress)
 ├── .gitignore             # Mengabaikan .venv, .secret_key, DB lokal, backups, logs
+├── samples/               # Contoh output untuk pengumpulan tugas
+│   ├── contoh_laporan_penjualan.xlsx
+│   └── contoh_smartpos_backup.db
 ├── static/
 │   ├── css/style.css      # Tema Emerald Slate, print CSS, & responsif mobile
 │   ├── js/script.js       # Keranjang aman XSS, pagination kasir, data-confirm, data-print
@@ -175,6 +179,117 @@ Buka **`http://127.0.0.1:5000`** di browser.
 
 ---
 
+## Query SQL Penting
+
+Seluruh query yang menerima input pengguna memakai **parameterized query (`?`)** untuk mencegah SQL Injection:
+
+### 1. Pencarian & Filter Rentang Harga Produk (`/produk`)
+```sql
+SELECT p.*, k.nama_kategori
+FROM produk p
+INNER JOIN kategori k ON p.kategori_id = k.id
+WHERE (p.kode_produk LIKE ? OR p.nama_produk LIKE ? OR p.supplier LIKE ?)
+  AND p.kategori_id = ?
+  AND p.harga >= ?
+  AND p.harga <= ?
+ORDER BY p.nama_produk ASC
+LIMIT ? OFFSET ?
+```
+Menggabungkan `produk` dan `kategori` menggunakan `INNER JOIN`, menyaring teks/kategori/rentang harga secara aman, mengurutkan berdasarkan whitelist kolom, lalu membatasi **6 baris per halaman**.
+
+### 2. Lima Produk Terlaris di Dashboard (`/`)
+```sql
+SELECT
+    p.id, p.kode_produk, p.nama_produk, p.supplier, k.nama_kategori,
+    SUM(d.jumlah) AS total_terjual,
+    SUM(d.subtotal) AS total_pendapatan
+FROM detail_transaksi d
+INNER JOIN transaksi t ON t.id = d.transaksi_id
+INNER JOIN produk p ON p.id = d.produk_id
+INNER JOIN kategori k ON k.id = p.kategori_id
+WHERE t.status = 'SELESAI'
+GROUP BY p.id, p.kode_produk, p.nama_produk, p.supplier, k.nama_kategori
+ORDER BY total_terjual DESC, total_pendapatan DESC
+LIMIT ?
+```
+Hanya menghitung transaksi valid (`status = 'SELESAI'`, mengecualikan `VOID`) agar peringkat terlaris dan pendapatan selalu akurat.
+
+### 3. Checkout Atomik & Pengurangan Stok (`/kasir/checkout`)
+```sql
+BEGIN IMMEDIATE;
+-- Validasi stok & harga langsung dari tabel produk
+INSERT INTO transaksi (kode_transaksi, tanggal_transaksi, user_id, kasir_nama, subtotal_harga, diskon, total_harga, jumlah_bayar, kembalian, status)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'SELESAI');
+INSERT INTO detail_transaksi (transaksi_id, produk_id, nama_produk, harga_satuan, jumlah, subtotal)
+VALUES (?, ?, ?, ?, ?, ?);
+UPDATE produk SET stok = stok - ? WHERE id = ? AND stok >= ?;
+-- Pencatatan mutasi stok (stock_logs) & aktivitas (audit_logs)
+COMMIT; -- atau ROLLBACK jika salah satu validasi gagal
+```
+
+### 4. Rekap Penjualan per Produk pada Export Excel (`/transaksi/export`)
+```sql
+SELECT
+    p.kode_produk, p.nama_produk, k.nama_kategori, p.supplier,
+    SUM(d.jumlah) AS total_terjual,
+    SUM(d.subtotal) AS total_pendapatan
+FROM detail_transaksi d
+INNER JOIN transaksi t ON t.id = d.transaksi_id
+INNER JOIN produk p ON p.id = d.produk_id
+INNER JOIN kategori k ON k.id = p.kategori_id
+WHERE t.status = 'SELESAI'
+GROUP BY p.id, p.kode_produk, p.nama_produk, k.nama_kategori, p.supplier
+ORDER BY total_terjual DESC, total_pendapatan DESC
+```
+Menggunakan `p.nama_produk` (konsisten dengan Dashboard) sehingga bila nama produk berubah, satu produk tidak terpecah menjadi dua baris di sheet `Rekap per Produk`, sementara sheet `Detail Penjualan` tetap memakai snapshot `d.nama_produk`.
+
+### 5. Void Transaksi & Pengembalian Stok Atomik (`/transaksi/<id>/void`)
+```sql
+BEGIN IMMEDIATE;
+UPDATE produk SET stok = ? WHERE id = ?;
+-- Catat pengembalian stok ke stock_logs (tipe = 'VOID')
+UPDATE transaksi SET status = 'VOID', void_reason = ?, void_at = ?, void_by = ? WHERE id = ?;
+-- Catat ke audit_logs (aksi = 'VOID_TRANSAKSI')
+COMMIT;
+```
+
+---
+
+## Bukti Pengujian 14 Skenario Wajib
+
+Selain pengujian manual di browser, aplikasi dilengkapi skrip otomatis **[`test_14_skenario.py`](test_14_skenario.py)** yang menguji seluruh **14 skenario wajib** pada database SQLite sementara:
+
+```powershell
+python test_14_skenario.py
+```
+
+### Hasil Pengujian (Terverifikasi 14/14 Lulus)
+
+```text
+[PASS] 01. Database dapat dibuat dari awal dengan seluruh tabel & relasi.
+[PASS] 02. Seed data idempotent (tetap 5 kategori, 15 produk, 2 user).
+[PASS] 03. CRUD Produk (tambah, tampil, ubah, hapus) berhasil.
+[PASS] 04. Kode produk duplikat ditolak.
+[PASS] 05. Pencarian teks, filter harga (harga_min/max), dan stok rendah bekerja.
+[PASS] 06. Transaksi multi-produk dengan diskon berhasil disimpan.
+[PASS] 07. Stok berkurang sesuai pembelian (PRD001: 30->28, PRD004: 20->17).
+[PASS] 08. Transaksi dengan stok tidak mencukupi ditolak.
+[PASS] 09. Transaksi dengan pembayaran kurang ditolak.
+[PASS] 10. Rollback membatalkan seluruh perubahan saat salah satu item gagal.
+[PASS] 11. Riwayat transaksi tetap menyimpan snapshot nama & harga lama.
+[PASS] 12. Export Excel valid & berisi 3 worksheet (Ringkasan, Detail, Rekap per Produk).
+[PASS] 13. Backup database berhasil dibuat & diunduh (98304 bytes).
+[PASS] 14. Semua 11 menu utama dapat diakses tanpa error (HTTP 200).
+
+HASIL: 14/14 SKENARIO WAJIB LULUS!
+```
+
+### Contoh File Hasil Export & Backup
+- **Contoh Excel 3 Sheet:** [`samples/contoh_laporan_penjualan.xlsx`](samples/contoh_laporan_penjualan.xlsx)
+- **Contoh Backup SQLite:** [`samples/contoh_smartpos_backup.db`](samples/contoh_smartpos_backup.db)
+
+---
+
 ## Cara Menguji Skenario Utama
 
 1. **Inisialisasi Database Idempotent**: jalankan `python init_db.py` 2 kali — jumlah tetap 5 kategori, 15 produk, dan 2 akun default tanpa duplikasi.
@@ -235,6 +350,29 @@ Seluruh screenshot berikut diambil langsung dari versi terbaru **SmartPOS (Emera
 | Dashboard Mobile | Kasir Mobile | Menu Drawer (Offcanvas) |
 | :---: | :---: | :---: |
 | ![Dashboard Mobile](screenshots/12_mobile_dashboard.png) | ![Kasir Mobile](screenshots/13_mobile_kasir.png) | ![Menu Drawer Mobile](screenshots/14_mobile_menu.png) |
+
+---
+
+## Kendala & Solusi
+
+1. **Migrasi Database Lama (`no such column` / index sebelum kolom ada)**:
+   - *Kendala*: Database lama belum memiliki kolom `supplier`, `subtotal_harga`, `diskon`, maupun kolom Void (`status`, `void_reason`, `void_at`, `void_by`). Menaruh `CREATE INDEX idx_transaksi_status` di `schema.sql` memicu error sebelum `ALTER TABLE` dijalankan.
+   - *Solusi*: Memeriksa struktur tabel via `PRAGMA table_info(...)` di `ensure_columns()` pada `init_db.py`, menambahkan kolom baru secara idempotent, dan membuat `idx_transaksi_status` setelah kolom `status` dipastikan tersedia.
+2. **Header Struk Terpotong Saat Cetak (Print Preview)**:
+   - *Kendala*: Class Bootstrap `.row.g-4` memberi margin atas negatif (`-24px`) sehingga bagian atas header hijau `.receipt-card` tertarik keluar area cetak.
+   - *Solusi*: Menambahkan `@page { size: A4 portrait; margin: 12mm; }`, mereset `--bs-gutter-y: 0` dan `margin: 0` pada `.receipt-layout`, serta menambahkan `break-inside: avoid` di `@media print`.
+3. **Overflow Horizontal di Halaman `/transaksi` & Teks Filter Terpotong di `/produk`**:
+   - *Kendala*: Kolom tombol filter terlalu sempit di resolusi laptop dan 9 kolom tabel transaksi melebar melebihi layar.
+   - *Solusi*: Menggabungkan kolom `Kode Transaksi` + `Tanggal` menjadi satu kolom `Transaksi` yang rapi, memperproporsikan grid filter, menyamakan tinggi input/tombol (`38px`), dan mengunci `overflow-x: clip` pada `html`, `body`, dan `main`.
+4. **Inkonsistensi `GROUP BY` Excel & Potensi *Formula Injection***:
+   - *Kendala*: Sheet `Rekap per Produk` awalnya mengelompokkan berdasarkan `d.nama_produk`, sehingga produk yang namanya diubah terpecah menjadi dua baris. Selain itu, penggunaan `WHERE t.id IN (...)` terbatas oleh batas variabel SQLite.
+   - *Solusi*: Mengubah query agar memakai `p.nama_produk` (selaras dengan Dashboard) dan meneruskan filter tanggal/kode langsung lewat `JOIN`, mengirim file dari memori (`io.BytesIO`), serta menambahkan `sanitize_excel_value()`.
+5. **Keamanan Inline JS & CSP Ketat**:
+   - *Kendala*: `innerHTML` di keranjang kasir dan inline `onsubmit="return confirm('...')"` berisiko XSS / patah akibat tanda kutip (`'`), sementara `onclick="window.print()"` menghambat CSP tanpa `'unsafe-inline'`.
+   - *Solusi*: Mengganti rendering keranjang ke DOM API (`createElement` + `textContent`), mengganti konfirmasi hapus ke `data-confirm`, memindahkan cetak ke `data-print`, dan menerapkan `script-src 'self'`.
+6. **Validasi Restore Backup Korup**:
+   - *Kendala*: Mengunggah/restore file non-SQLite memicu `sqlite3.DatabaseError` dan path folder yang mengandung spasi perlu ditangani hati-hati pada mode URI `ro`.
+   - *Solusi*: Membungkus `PRAGMA integrity_check` dan pengecekan tabel wajib dengan `try...except sqlite3.DatabaseError`, selalu membuat cadangan **`Pre-Restore`** otomatis, dan memulihkan via `Connection.backup()`.
 
 ---
 
